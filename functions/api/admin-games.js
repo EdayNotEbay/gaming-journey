@@ -1,3 +1,4 @@
+import { getPlatformTimelineYear } from "../../src/data/platformTimelineYears.js"; // Keep admin dates consistent with the timeline.
 import { isAdminAuthenticated } from "../../src/server/auth.js"; // Import the reusable administrator-session checker.
 
 // Convert one D1 row into the shape used by the Delete Game page.
@@ -8,7 +9,7 @@ function mapAdminGame(row) { // Receive one administrator-added D1 row.
     platform: row.platform, // Return the stored platform.
     genres: JSON.parse(row.genres), // Convert stored genre JSON back into an array.
     rating: row.rating, // Return the personal rating.
-    timelineDate: row.timeline_date, // Return the optional timeline date.
+    timelineDate: getPlatformTimelineYear(row.platform), // Return the optional timeline date.
     isFavorite: row.is_favorite === 1, // Convert the stored favorite number into a boolean.
     cover: row.cover, // Return the stored cover image URL.
   }; // Finish returning the delete-page game object.
@@ -23,7 +24,7 @@ export async function onRequestGet(context) { // Handle the protected administra
   if (context.env.DB === undefined) { // Check whether the D1 binding exists.
     return Response.json({ message: "D1 database binding is not configured." }, { status: 503 }); // Explain the missing database binding.
   } // Finish checking the D1 binding.
-  const result = await context.env.DB.prepare("SELECT id, name, platform, genres, rating, timeline_date, is_favorite, cover FROM added_games ORDER BY id DESC").all(); // Load only administrator-added games.
+  const result = await context.env.DB.prepare("SELECT id, name, platform, genres, rating, timeline_date, is_favorite, CASE WHEN cover LIKE 'data:image/jpeg;base64,%' THEN '/api/games?cover=' || id ELSE cover END AS cover FROM added_games ORDER BY id DESC").all(); // Load only administrator-added games.
   const games = result.results.map(mapAdminGame); // Convert every D1 row into delete-page data.
   return Response.json({ games: games }); // Return the protected D1-added game list.
 } // Finish the protected administrator game-list handler.

@@ -32,8 +32,14 @@ function setViewportScroll(viewport, left, top) { // Receive the viewport and re
 
 // Center the same logical timeline area regardless of the current zoom level.
 function centerViewport(viewport, scale) { // Receive the timeline viewport and current numeric scale.
-  const targetLeft = recenterCanvasX * scale - viewport.clientWidth / 2; // Calculate the horizontal scroll needed to center the logical canvas point.
-  const targetTop = recenterCanvasY * scale - viewport.clientHeight / 2; // Calculate the vertical scroll needed to center the logical canvas point.
+  const canvas = viewport.querySelector(".timeline-canvas"); // Find the canvas inside its scrollable margins.
+  if (canvas === null) { // Check whether the canvas is mounted.
+    return; // Leave the current scroll position unchanged.
+  } // Finish checking the canvas.
+  const bounds = viewport.getBoundingClientRect(); // Measure the visible scrolling area.
+  const canvasBounds = canvas.getBoundingClientRect(); // Measure the actual canvas origin including the margins.
+  const targetLeft = viewport.scrollLeft + canvasBounds.left + recenterCanvasX * scale - bounds.left - viewport.clientLeft - viewport.clientWidth / 2; // Center the original logical point horizontally.
+  const targetTop = viewport.scrollTop + canvasBounds.top + recenterCanvasY * scale - bounds.top - viewport.clientTop - viewport.clientHeight / 2; // Center the original logical point vertically.
   setViewportScroll(viewport, targetLeft, targetTop); // Move the viewport to the scale-aware centered position.
 } // Finish the viewport centering helper.
 

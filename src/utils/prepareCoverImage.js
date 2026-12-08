@@ -29,6 +29,13 @@ export async function prepareCoverImage(file) { // Receive the selected local im
   if (coverFileTypes.includes(file.type) === false || file.size === 0 || file.size > coverFileLimit) { // Check the source format and size.
     throw new Error("Choose a JPG, PNG or WebP image under 10 MB."); // Explain the accepted file types and size.
   } // Finish validating the source file.
+  const header = new Uint8Array(await file.slice(0, 12).arrayBuffer()); // Read the selected file signature.
+  const jpeg = header[0] === 255 && header[1] === 216 && header[2] === 255; // Recognize JPEG image data.
+  const png = [137, 80, 78, 71, 13, 10, 26, 10].every(function (byte, index) { return header[index] === byte; }); // Recognize PNG image data.
+  const webp = String.fromCharCode(...header.slice(0, 4)) === "RIFF" && String.fromCharCode(...header.slice(8, 12)) === "WEBP"; // Recognize WebP image data.
+  if ((file.type === "image/jpeg" && jpeg || file.type === "image/png" && png || file.type === "image/webp" && webp) === false) { // Check that the actual file matches its supported image type.
+    throw new Error("Invalid image file. Choose a JPG, PNG or WebP image."); // Reject files renamed to look like images.
+  } // Finish checking the image signature.
   let image; // Store the decoded image.
   try { // Check whether the selected file is a readable image.
     image = await createImageBitmap(file); // Decode the selected file in the browser.

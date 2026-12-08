@@ -14,8 +14,6 @@ const zoomLevels = [ // Start the complete zoom configuration.
 
 const defaultZoomIndex = 4; // Start the timeline at one hundred percent zoom.
 const dragThreshold = 6; // Require a small amount of movement before treating a press as a drag.
-const recenterCanvasX = 980; // Keep the same logical horizontal canvas point centered at every zoom level.
-const recenterCanvasY = 1440; // Center the viewport around the shifted main timeline after adding more top workspace.
 
 // Keep one numeric value inside a minimum and maximum range.
 function clamp(value, minimum, maximum) { // Receive the value and its legal range.
@@ -30,17 +28,23 @@ function setViewportScroll(viewport, left, top) { // Receive the viewport and re
   viewport.scrollTop = clamp(top, 0, maximumTop); // Apply a legal vertical scroll position.
 } // Finish the viewport scroll helper.
 
-// Center the same logical timeline area regardless of the current zoom level.
-function centerViewport(viewport, scale) { // Receive the timeline viewport and current numeric scale.
-  const canvas = viewport.querySelector(".timeline-canvas"); // Find the canvas inside its scrollable margins.
-  if (canvas === null) { // Check whether the canvas is mounted.
-    return; // Leave the current scroll position unchanged.
-  } // Finish checking the canvas.
-  const bounds = viewport.getBoundingClientRect(); // Measure the visible scrolling area.
-  const canvasBounds = canvas.getBoundingClientRect(); // Measure the actual canvas origin including the margins.
-  const targetLeft = viewport.scrollLeft + canvasBounds.left + recenterCanvasX * scale - bounds.left - viewport.clientLeft - viewport.clientWidth / 2; // Center the original logical point horizontally.
-  const targetTop = viewport.scrollTop + canvasBounds.top + recenterCanvasY * scale - bounds.top - viewport.clientTop - viewport.clientHeight / 2; // Center the original logical point vertically.
-  setViewportScroll(viewport, targetLeft, targetTop); // Move the viewport to the scale-aware centered position.
+// Center the actual timeline content instead of a fixed canvas coordinate.
+function centerViewport(viewport) { // Receive the visible scrolling area.
+  const items = viewport.querySelectorAll(".platform-group, .timeline-main-line"); // Find all platform groups and the main timeline.
+  if (items.length === 0) { // Check whether timeline content is available.
+    return; // Leave scrolling unchanged until content exists.
+  } // Finish checking for content.
+  const rectangles = Array.from(items, function (item) { return item.getBoundingClientRect(); }); // Measure the actual content at the current zoom.
+  const left = Math.min(...rectangles.map(function (rect) { return rect.left; })); // Find the left edge of the complete timeline.
+  const right = Math.max(...rectangles.map(function (rect) { return rect.right; })); // Find the right edge of the complete timeline.
+  const top = Math.min(...rectangles.map(function (rect) { return rect.top; })); // Find the highest platform.
+  const bottom = Math.max(...rectangles.map(function (rect) { return rect.bottom; })); // Find the lowest platform.
+  const bounds = viewport.getBoundingClientRect(); // Measure the visible viewport.
+  const centerX = bounds.left + viewport.clientLeft + viewport.clientWidth / 2; // Find the viewport's horizontal center.
+  const centerY = bounds.top + viewport.clientTop + viewport.clientHeight / 2; // Find the viewport's vertical center.
+  const targetLeft = viewport.scrollLeft + (left + right) / 2 - centerX; // Align the timeline's horizontal midpoint with the viewport.
+  const targetTop = viewport.scrollTop + (top + bottom) / 2 - centerY; // Align the timeline's vertical midpoint with the viewport.
+  setViewportScroll(viewport, targetLeft, targetTop); // Apply the centered scroll position without changing zoom.
 } // Finish the viewport centering helper.
 
 // Keep all timeline movement and zoom behavior separate from timeline rendering.
@@ -57,7 +61,7 @@ function useTimelineControls() { // Create the reusable timeline interaction hoo
     if (viewport === null) { // Check whether the viewport exists.
       return; // Stop when the viewport is unavailable.
     } // Finish checking the viewport.
-    centerViewport(viewport, zoomLevels[defaultZoomIndex].scale); // Center the starting view using the normal zoom scale.
+    centerViewport(viewport); // Center the actual timeline before the first paint.
   }, []); // Keep the initial centering effect from repeating.
 
   // Change zoom while preserving one chosen screen point.
@@ -130,7 +134,7 @@ function useTimelineControls() { // Create the reusable timeline interaction hoo
     if (viewport === null) { // Check whether the viewport exists.
       return; // Stop when the viewport is unavailable.
     } // Finish checking the viewport.
-    centerViewport(viewport, zoomLevels[zoomIndexRef.current].scale); // Center the logical timeline area using the active zoom scale.
+    centerViewport(viewport); // Center the full timeline at the current zoom.
   } // Finish the recenter helper.
 
   // Start tracking a possible drag without capturing normal game-card clicks.

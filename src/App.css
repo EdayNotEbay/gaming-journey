@@ -451,125 +451,32 @@
 
 /* Create the scrollable shell that matches the selected zoom size. */
 .timeline-canvas-shell {
-  /* Keep the scaled canvas anchored to the top-left corner. */
-  position: relative;
-  /* Fill the visible width when a very small zoom makes the canvas narrower than the viewport. */
-  min-width: 100%;
-  /* Fill the visible height when a very small zoom makes the canvas shorter than the viewport. */
-  min-height: 100%;
+  position: relative; /* Contain the positioned canvas and its scrolling margins. */
+  width: calc(var(--timeline-width) * var(--timeline-scale) + 200cqw); /* Reserve one viewport of horizontal space on each side. */
+  height: calc(var(--timeline-height) * var(--timeline-scale) + 200cqh); /* Reserve one viewport of vertical space on each side. */
+  overflow: clip; /* Keep unscaled canvas dimensions from extending the scroll bounds. */
 }
 
-/* Create the large bounded two-dimensional workspace. */
+/* Place the original logical canvas inside the extra scrolling space. */
 .timeline-canvas {
-  /* Keep platform groups positioned relative to this canvas. */
-  position: relative;
-  /* Give the platforms enough horizontal room to stay separated. */
-  width: 3600px;
-  /* Give upper and lower platform rows enough vertical room. */
-  height: 2100px;
-  /* Keep zoom scaling anchored to the top-left corner. */
-  transform-origin: top left;
-  /* Let the viewport provide the seamless canvas background at every zoom level. */
-  background: transparent;
+  position: absolute; /* Keep the canvas independent of the shell's scaled dimensions. */
+  left: 100cqw; /* Leave one viewport of space before the left edge. */
+  top: 100cqh; /* Leave one viewport of space before the top edge. */
+  width: var(--timeline-width); /* Preserve the existing platform positions. */
+  height: var(--timeline-height); /* Preserve the existing timeline height. */
+  transform-origin: top left; /* Scale from the canvas origin. */
+  transform: scale(var(--timeline-scale)); /* Apply exactly the selected scale. */
+  background: transparent; /* Preserve the viewport background. */
 }
 
-/* Size the shell and canvas for the farthest zoomed-out view. */
-.timeline-zoom-30 {
-  /* Match the scroll area to thirty percent of the canvas width. */
-  width: 1080px;
-  /* Match the scroll area to thirty percent of the canvas height. */
-  height: 630px;
-}
-
-/* Scale the canvas to thirty percent. */
-.timeline-zoom-30 .timeline-canvas {
-  /* Shrink the complete timeline enough to show nearly all of it at once. */
-  transform: scale(0.3);
-}
-
-/* Size the shell and canvas for the farthest zoomed-out view. */
-.timeline-zoom-50 {
-  /* Match the scroll area to fifty percent of the canvas width. */
-  width: 1800px;
-  /* Match the scroll area to fifty percent of the canvas height. */
-  height: 1050px;
-}
-
-/* Scale the canvas to fifty percent. */
-.timeline-zoom-50 .timeline-canvas {
-  /* Shrink the complete timeline enough to see much more at once. */
-  transform: scale(0.5);
-}
-
-/* Size the shell and canvas for the far zoomed-out view. */
-.timeline-zoom-70 {
-  /* Match the scroll area to seventy percent of the canvas width. */
-  width: 2520px;
-  /* Match the scroll area to seventy percent of the canvas height. */
-  height: 1470px;
-}
-
-/* Scale the canvas to seventy percent. */
-.timeline-zoom-70 .timeline-canvas {
-  /* Shrink the complete timeline. */
-  transform: scale(0.7);
-}
-
-/* Size the shell and canvas for the slightly zoomed-out view. */
-.timeline-zoom-85 {
-  /* Match the scroll area to eighty-five percent of the canvas width. */
-  width: 3060px;
-  /* Match the scroll area to eighty-five percent of the canvas height. */
-  height: 1785px;
-}
-
-/* Scale the canvas to eighty-five percent. */
-.timeline-zoom-85 .timeline-canvas {
-  /* Shrink the complete timeline slightly. */
-  transform: scale(0.85);
-}
-
-/* Size the shell and canvas for the normal view. */
-.timeline-zoom-100 {
-  /* Match the scroll area to the full canvas width. */
-  width: 3600px;
-  /* Match the scroll area to the full canvas height. */
-  height: 2100px;
-}
-
-/* Keep the canvas at its normal size. */
-.timeline-zoom-100 .timeline-canvas {
-  /* Keep the complete timeline at full size. */
-  transform: scale(1);
-}
-
-/* Size the shell and canvas for the slightly zoomed-in view. */
-.timeline-zoom-115 {
-  /* Match the scroll area to one hundred fifteen percent of the canvas width. */
-  width: 4140px;
-  /* Match the scroll area to one hundred fifteen percent of the canvas height. */
-  height: 2415px;
-}
-
-/* Scale the canvas to one hundred fifteen percent. */
-.timeline-zoom-115 .timeline-canvas {
-  /* Enlarge the complete timeline slightly. */
-  transform: scale(1.15);
-}
-
-/* Size the shell and canvas for the farther zoomed-in view. */
-.timeline-zoom-130 {
-  /* Match the scroll area to one hundred thirty percent of the canvas width. */
-  width: 4680px;
-  /* Match the scroll area to one hundred thirty percent of the canvas height. */
-  height: 2730px;
-}
-
-/* Scale the canvas to one hundred thirty percent. */
-.timeline-zoom-130 .timeline-canvas {
-  /* Enlarge the complete timeline farther. */
-  transform: scale(1.3);
-}
+/* Share each zoom factor between the canvas and its scrollable shell. */
+.timeline-zoom-30 { --timeline-scale: 0.3; } /* Set thirty percent zoom. */
+.timeline-zoom-50 { --timeline-scale: 0.5; } /* Set fifty percent zoom. */
+.timeline-zoom-70 { --timeline-scale: 0.7; } /* Set seventy percent zoom. */
+.timeline-zoom-85 { --timeline-scale: 0.85; } /* Set eighty-five percent zoom. */
+.timeline-zoom-100 { --timeline-scale: 1; } /* Set normal zoom. */
+.timeline-zoom-115 { --timeline-scale: 1.15; } /* Set one hundred fifteen percent zoom. */
+.timeline-zoom-130 { --timeline-scale: 1.3; } /* Set one hundred thirty percent zoom. */
 
 /* Draw the main horizontal timeline through the canvas. */
 .timeline-main-line {
@@ -1787,7 +1694,8 @@
 
 /* Style Add Game field labels. */
 .add-game-field span,
-.add-game-favorite-field span {
+.add-game-favorite-field span,
+.add-game-genres legend {
   /* Use light blue label text. */
   color: #b9c9e8;
   /* Keep labels compact. */
@@ -1798,7 +1706,8 @@
 
 /* Style Add Game text fields and selects. */
 .add-game-field input,
-.add-game-field select {
+.add-game-field select,
+.genre-picker summary {
   /* Use the dark blue field background. */
   background-color: #0b234d;
   /* Add a blue field border. */
@@ -1815,7 +1724,8 @@
 
 /* Brighten Add Game fields when they receive focus. */
 .add-game-field input:focus,
-.add-game-field select:focus {
+.add-game-field select:focus,
+.genre-picker summary:focus {
   /* Remove the browser default focus outline. */
   outline: none;
   /* Use the brighter blue focus border. */
@@ -2886,7 +2796,8 @@
 
 /* Modernize Add Game and Delete Game form controls. */
 .add-game-field input,
-.add-game-field select {
+.add-game-field select,
+.genre-picker summary {
   /* Use a deeper translucent form surface. */
   background-color: rgba(6, 16, 39, 0.92);
   /* Use a subtle ultramarine outline around fields. */
@@ -2897,7 +2808,8 @@
 
 /* Refine focused admin form controls. */
 .add-game-field input:focus,
-.add-game-field select:focus {
+.add-game-field select:focus,
+.genre-picker summary:focus {
   /* Use vivid ultramarine for focused field borders. */
   border-color: #5f7cff;
   /* Add a clean ultramarine focus ring. */
@@ -3611,12 +3523,6 @@
   box-shadow: none;
 }
 
-/* Add real vertical workspace so tall upper platform groups stay inside the canvas. */
-.timeline-canvas {
-  /* Increase the canvas height by four hundred pixels. */
-  height: 2500px;
-}
-
 /* Move the main timeline lower to preserve the same upper and lower spacing. */
 .timeline-main-line {
   /* Shift the main line down with the larger canvas. */
@@ -3633,63 +3539,6 @@
   top: 1540px;
 }
 
-/* Match the thirty-percent scroll shell to the taller canvas. */
-.timeline-zoom-30 {
-  /* Keep the scaled width unchanged. */
-  width: 1080px;
-  /* Match thirty percent of the new twenty-five-hundred-pixel height. */
-  height: 750px;
-}
-
-/* Match the fifty-percent scroll shell to the taller canvas. */
-.timeline-zoom-50 {
-  /* Keep the scaled width unchanged. */
-  width: 1800px;
-  /* Match fifty percent of the new canvas height. */
-  height: 1250px;
-}
-
-/* Match the seventy-percent scroll shell to the taller canvas. */
-.timeline-zoom-70 {
-  /* Keep the scaled width unchanged. */
-  width: 2520px;
-  /* Match seventy percent of the new canvas height. */
-  height: 1750px;
-}
-
-/* Match the eighty-five-percent scroll shell to the taller canvas. */
-.timeline-zoom-85 {
-  /* Keep the scaled width unchanged. */
-  width: 3060px;
-  /* Match eighty-five percent of the new canvas height. */
-  height: 2125px;
-}
-
-/* Match the normal scroll shell to the taller canvas. */
-.timeline-zoom-100 {
-  /* Keep the full canvas width unchanged. */
-  width: 3600px;
-  /* Match the full new canvas height. */
-  height: 2500px;
-}
-
-/* Match the one-hundred-fifteen-percent scroll shell to the taller canvas. */
-.timeline-zoom-115 {
-  /* Keep the scaled width unchanged. */
-  width: 4140px;
-  /* Match one hundred fifteen percent of the new canvas height. */
-  height: 2875px;
-}
-
-/* Match the one-hundred-thirty-percent scroll shell to the taller canvas. */
-.timeline-zoom-130 {
-  /* Keep the scaled width unchanged. */
-  width: 4680px;
-  /* Match one hundred thirty percent of the new canvas height. */
-  height: 3250px;
-}
-
-
 /* Keep the selected controller icon in the exact requested ultramarine. */
 .brand-gamepad-icon,
 .timeline-gamepad-icon,
@@ -3697,12 +3546,11 @@
   color: hsl(242, 73%, 46%); /* Apply the selected icon color without changing text contrast. */
 }
 
-/* Keep the canvas scroll geometry synchronized with the scaled workspace. */
-.timeline-canvas-shell {
-  overflow: clip; /* Prevent the unscaled child from expanding the scrollable area. */
-}
-
+/* Give the canvas a stable viewport-sized reference for its scrolling margins. */
 .timeline-viewport {
+  container-type: size; /* Measure horizontal and vertical gutters from this viewport. */
+  --timeline-width: 3600px; /* Store the logical width in one place. */
+  --timeline-height: 2500px; /* Store the logical height in one place. */
   overflow-anchor: none; /* Prevent browser scroll anchoring from fighting cursor-centered zoom. */
   scroll-behavior: auto; /* Apply zoom scroll corrections immediately. */
 }
@@ -3712,8 +3560,7 @@
   outline-offset: -3px; /* Keep the focus indicator inside the clipped viewport. */
 }
 
-/* Group the related genre and cover controls within the existing form. */
-.add-game-genres,
+/* Group the cover controls within the existing form. */
 .add-game-cover-choice {
   display: grid; /* Arrange the controls vertically. */
   gap: 10px; /* Separate the choices and their instructions. */
@@ -3724,7 +3571,6 @@
   border-radius: 12px; /* Match the existing input rounding. */
 }
 
-.add-game-genres legend,
 .add-game-cover-choice legend {
   color: #e1e8ff; /* Make the fieldset labels readable against the dark panel. */
   font-size: 13px; /* Match the existing input labels. */
@@ -3732,24 +3578,63 @@
   padding: 0 5px; /* Separate the legend from the surrounding border. */
 }
 
+/* Align Genres with the ordinary rating field without a second outer box. */
+.add-game-genres {
+  min-width: 0; /* Allow the field to shrink on smaller screens. */
+  margin: 0; /* Match the other form fields. */
+  padding: 0; /* Align the dropdown with the rating input. */
+  border: 0; /* Remove the extra fieldset border while retaining its semantic grouping. */
+}
+
+.add-game-genres legend {
+  padding: 0; /* Match the ordinary form labels. */
+  margin-bottom: 7px; /* Match the label-to-input spacing. */
+}
+
 .genre-picker {
-  background: #111c3f; /* Match the dark blue form controls. */
-  border: 1px solid #7186cd; /* Give the expandable picker a clear boundary. */
-  border-radius: 9px; /* Keep the picker consistent with the form. */
-  color: #ffffff; /* Keep the selection text readable. */
+  min-width: 0; /* Keep the expandable picker within its field. */
+  margin-bottom: 7px; /* Leave space for the selected genre text. */
+}
+
+/* Use the same right-side chevron and typography for both dropdown types. */
+.add-game-field select,
+.genre-picker summary {
+  appearance: none; /* Replace the browser-specific dropdown arrow with a shared chevron. */
+  font-family: inherit; /* Match the rating field's font. */
+  font-size: 14px; /* Use the same input text size. */
+  font-weight: 400; /* Match the rating dropdown text weight. */
+  line-height: normal; /* Keep both input lines at the same height. */
+  min-height: 42px; /* Give both dropdown types the same minimum height. */
+  padding: 11px 36px 11px 12px; /* Reserve space for the chevron on the right. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); /* Draw the same white chevron in both controls. */
+  background-repeat: no-repeat; /* Display the arrow only once. */
+  background-position: right 12px center; /* Place the chevron inside the right edge. */
+  background-size: 14px 14px; /* Match the size of an ordinary select arrow. */
+  cursor: pointer; /* Show that the field can be opened. */
 }
 
 .genre-picker summary {
-  padding: 12px; /* Create a comfortable clickable and keyboard-accessible target. */
-  cursor: pointer; /* Indicate that the genre picker expands. */
+  display: block; /* Remove the default left-side disclosure marker. */
+  list-style: none; /* Hide the browser's native triangle. */
+}
+
+.genre-picker summary::-webkit-details-marker {
+  display: none; /* Hide the native marker in WebKit browsers. */
+}
+
+.genre-picker[open] summary {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3 10 5-5 5 5' fill='none' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); /* Point the chevron upward while the genre choices are open. */
 }
 
 .genre-picker-options {
+  background-color: #111c3f; /* Keep the expanded choices legible. */
+  border: 1px solid #657bbd; /* Outline the expanded options. */
+  border-radius: 12px; /* Match the input rounding. */
+  margin-top: 6px; /* Separate the choices from the dropdown field. */
   display: grid; /* Lay out the choices in responsive columns. */
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); /* Fit multiple columns when space permits. */
   gap: 6px; /* Separate checkbox targets. */
   padding: 10px 12px; /* Leave room around the options. */
-  border-top: 1px solid #657bbd; /* Separate the choices from the summary. */
 }
 
 .genre-picker-option {
@@ -3797,6 +3682,7 @@
   opacity: 0.7; /* Indicate that choosing a file temporarily disables URL entry. */
 }
 
+.add-game-field select:focus-visible,
 .genre-picker summary:focus-visible,
 .genre-picker-option input:focus-visible,
 .add-game-cover-choice input:focus-visible,

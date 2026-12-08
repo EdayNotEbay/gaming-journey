@@ -77,7 +77,7 @@ function TimelineCanvas({ games }) { // Receive all timeline games from the page
       </div> {/* Finish the timeline toolbar. */}
       <div className="timeline-viewport-wrapper"> {/* Position the favorite legend over the interactive canvas. */}
         <div className="favorite-legend"><span aria-hidden="true">☆</span> Purple glow = Favorite Game</div> {/* Explain the purple favorite-card effect. */}
-        <div ref={controls.viewportRef} className="timeline-viewport" onPointerDown={controls.handlePointerDown} onPointerMove={controls.handlePointerMove} onPointerUp={controls.handlePointerUp} onPointerCancel={controls.handlePointerCancel} onClickCapture={controls.handleClickCapture}> {/* Create the draggable and zoomable window into the larger canvas. */}
+        <div ref={controls.viewportRef} className="timeline-viewport" role="region" aria-label="Gaming timeline canvas. Use arrow keys to pan when focused." tabIndex={0} onKeyDown={controls.handleKeyDown} onPointerDown={controls.handlePointerDown} onPointerMove={controls.handlePointerMove} onPointerUp={controls.handlePointerUp} onPointerCancel={controls.handlePointerCancel} onClickCapture={controls.handleClickCapture}> {/* Create the draggable and zoomable window into the larger canvas. */}
           <div className={"timeline-canvas-shell " + controls.zoomClass}> {/* Resize the scrollable area to match the selected zoom level. */}
             <div className="timeline-canvas"> {/* Create the oversized two-dimensional timeline workspace. */}
               <div className="timeline-main-line"></div> {/* Draw the main horizontal timeline line. */}

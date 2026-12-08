@@ -3,7 +3,7 @@ import GameCard from "./GameCard.jsx"; // Import the reusable vertical game card
 // Display every game that belongs to one platform.
 function PlatformGroup({ platform, brandIcon, games, className, timelineYear }) { // Receive the platform name, brand icon, games, canvas position class, and connector year.
   return ( // Return the platform collection.
-    <section className={"platform-group " + className}> {/* Position and style the platform group on the canvas. */}
+    <section className={"platform-group " + className} aria-label={platform + ", " + timelineYear}> {/* Position and style the platform group on the canvas. */}
       <div className="platform-heading"> {/* Keep the platform brand icon beside the platform name. */}
         <img className="platform-brand-icon" src={brandIcon} alt="" draggable="false" /> {/* Display the configured platform brand image. */}
         <h3 className="platform-title">{platform}</h3> {/* Display the platform name. */}

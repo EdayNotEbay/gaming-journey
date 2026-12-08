@@ -83,6 +83,10 @@ function AddGamePage() { // Create the Add Game page component.
 
   // Read the chosen local cover file.
   function handleCoverFileChange(event) { // Receive the file picker event.
+    if (formData.cover.trim() !== "") { // Prevent selecting a file while a URL is entered.
+      event.target.value = ""; // Clear any file selected by an already-open picker.
+      return; // Keep the entered URL as the only cover source.
+    } // Finish checking the URL.
     invalidatePreview(); // Discard the old cover preview.
     setCoverFile(event.target.files[0] || null); // Store the selected file or reset to no file.
   } // Finish selecting a cover.
@@ -100,6 +104,9 @@ function AddGamePage() { // Create the Add Game page component.
   function handleFieldChange(event) { // Receive the changed form control.
     const fieldName = event.target.name; // Read the field name from the changed control.
     const fieldValue = event.target.value; // Read the new field value.
+    if (fieldName === "cover" && coverFile !== null) { // Prevent URL entry while an uploaded file is selected.
+      return; // Keep the selected file as the only cover source.
+    } // Finish checking the cover source.
     invalidatePreview(); // Require a new preview after changing a field.
     setFormData(function (currentFormData) { // Update only the changed field.
       return { ...currentFormData, [fieldName]: fieldValue }; // Preserve all other form fields.
@@ -317,14 +324,14 @@ function AddGamePage() { // Create the Add Game page component.
             </label> {/* Finish the rating field. */}
             <fieldset className="add-game-cover-choice add-game-field-wide" aria-describedby="cover-help"> {/* Group the two alternative cover sources. */}
               <legend>Cover Image (required)</legend> {/* Explain that either cover source is required. */}
-              <p id="cover-help" className="add-game-help">Enter an image URL or upload a JPG, PNG or WebP file (up to 10 MB).</p> {/* Explain the valid alternatives and file size. */}
+              <p id="cover-help" className="add-game-help">Enter an image URL or upload a JPG, PNG or WebP file (up to 10 MB). Clear the URL or remove the selected file to switch options.</p> {/* Explain the valid alternatives and file size. */}
               <label className="add-game-field"> {/* Associate the URL input with its visible label. */}
                 <span>Cover Image URL</span> {/* Label the web image field. */}
                 <input type="url" name="cover" value={formData.cover} onChange={handleFieldChange} placeholder="https://example.com/game-cover.jpg" disabled={coverFile !== null} /> {/* Allow a URL when no local file is selected. */}
               </label> {/* Finish the URL field. */}
               <label className="add-game-field"> {/* Associate the native file picker with its visible label. */}
                 <span>Upload Cover Image</span> {/* Label the local image upload. */}
-                <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleCoverFileChange} /> {/* Let the administrator select an image from the computer. */}
+                <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleCoverFileChange} disabled={formData.cover.trim() !== ""} /> {/* Let the administrator select an image from the computer. */}
               </label> {/* Finish the file picker field. */}
               {coverFile !== null && <button type="button" className="add-game-secondary-button" onClick={clearCoverFile}>Remove File</button>} {/* Restore URL entry after removing the file. */}
             </fieldset> {/* Finish the cover source group. */}

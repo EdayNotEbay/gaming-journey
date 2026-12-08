@@ -3688,3 +3688,119 @@
   /* Match one hundred thirty percent of the new canvas height. */
   height: 3250px;
 }
+
+
+/* Keep the selected controller icon in the exact requested ultramarine. */
+.brand-gamepad-icon,
+.timeline-gamepad-icon,
+.timeline-stat-gamepad-icon {
+  color: hsl(242, 73%, 46%); /* Apply the selected icon color without changing text contrast. */
+}
+
+/* Keep the canvas scroll geometry synchronized with the scaled workspace. */
+.timeline-canvas-shell {
+  overflow: clip; /* Prevent the unscaled child from expanding the scrollable area. */
+}
+
+.timeline-viewport {
+  overflow-anchor: none; /* Prevent browser scroll anchoring from fighting cursor-centered zoom. */
+  scroll-behavior: auto; /* Apply zoom scroll corrections immediately. */
+}
+
+.timeline-viewport:focus-visible {
+  outline: 2px solid #aab8ff; /* Make keyboard focus visible around the panning region. */
+  outline-offset: -3px; /* Keep the focus indicator inside the clipped viewport. */
+}
+
+/* Group the related genre and cover controls within the existing form. */
+.add-game-genres,
+.add-game-cover-choice {
+  display: grid; /* Arrange the controls vertically. */
+  gap: 10px; /* Separate the choices and their instructions. */
+  min-width: 0; /* Prevent long filenames or genre labels from widening the form. */
+  margin: 0; /* Align fieldsets with the other form fields. */
+  padding: 12px; /* Leave room between the border and form controls. */
+  border: 1px solid #657bbd; /* Give the related controls a visible boundary. */
+  border-radius: 12px; /* Match the existing input rounding. */
+}
+
+.add-game-genres legend,
+.add-game-cover-choice legend {
+  color: #e1e8ff; /* Make the fieldset labels readable against the dark panel. */
+  font-size: 13px; /* Match the existing input labels. */
+  font-weight: 700; /* Emphasize the group labels. */
+  padding: 0 5px; /* Separate the legend from the surrounding border. */
+}
+
+.genre-picker {
+  background: #111c3f; /* Match the dark blue form controls. */
+  border: 1px solid #7186cd; /* Give the expandable picker a clear boundary. */
+  border-radius: 9px; /* Keep the picker consistent with the form. */
+  color: #ffffff; /* Keep the selection text readable. */
+}
+
+.genre-picker summary {
+  padding: 12px; /* Create a comfortable clickable and keyboard-accessible target. */
+  cursor: pointer; /* Indicate that the genre picker expands. */
+}
+
+.genre-picker-options {
+  display: grid; /* Lay out the choices in responsive columns. */
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); /* Fit multiple columns when space permits. */
+  gap: 6px; /* Separate checkbox targets. */
+  padding: 10px 12px; /* Leave room around the options. */
+  border-top: 1px solid #657bbd; /* Separate the choices from the summary. */
+}
+
+.genre-picker-option {
+  display: flex; /* Align each checkbox with its text. */
+  align-items: center; /* Center the option contents vertically. */
+  gap: 9px; /* Separate the control and its label. */
+  min-height: 34px; /* Provide a comfortable checkbox target. */
+  cursor: pointer; /* Make the full labeled row selectable. */
+  color: #edf1ff; /* Keep the genre text readable. */
+  font-size: 14px; /* Match other form text. */
+}
+
+.genre-picker-option input {
+  accent-color: #536dff; /* Use the existing blue accent for checked choices. */
+  width: 18px; /* Keep the checkbox easy to see. */
+  height: 18px; /* Match its width for a square checkbox. */
+  flex-shrink: 0; /* Prevent long labels from shrinking the checkbox. */
+}
+
+.add-game-help {
+  margin: 0; /* Keep help text compact. */
+  color: #c6d1ee; /* Use a readable secondary text color. */
+  font-size: 13px; /* Match the form labels. */
+  line-height: 1.5; /* Keep multiline instructions easy to read. */
+  overflow-wrap: anywhere; /* Prevent selected genre names from overflowing. */
+}
+
+.add-game-cover-choice input[type="file"] {
+  min-width: 0; /* Allow the native file input to shrink with the form. */
+  width: 100%; /* Keep the file input inside its fieldset. */
+  color: #eef2ff; /* Keep the selected filename readable. */
+}
+
+.add-game-cover-choice input::file-selector-button {
+  background: #3449b6; /* Give the native file button a contrasting blue surface. */
+  border: 1px solid #9daeff; /* Show the button's boundary clearly. */
+  border-radius: 6px; /* Match the other form actions. */
+  padding: 8px 10px; /* Provide a usable file-selection target. */
+  margin-right: 8px; /* Separate the button and filename. */
+  color: #ffffff; /* Keep its text legible. */
+  cursor: pointer; /* Indicate the native file button is interactive. */
+}
+
+.add-game-cover-choice input:disabled {
+  opacity: 0.7; /* Indicate that choosing a file temporarily disables URL entry. */
+}
+
+.genre-picker summary:focus-visible,
+.genre-picker-option input:focus-visible,
+.add-game-cover-choice input:focus-visible,
+.add-game-cover-choice button:focus-visible {
+  outline: 2px solid #b8c8ff; /* Show a high-contrast keyboard focus indicator. */
+  outline-offset: 3px; /* Keep the focus ring separated from the control. */
+}

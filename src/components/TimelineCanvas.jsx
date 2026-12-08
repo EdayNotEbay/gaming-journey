@@ -62,13 +62,13 @@ function TimelineCanvas({ games }) { // Receive all timeline games from the page
               <p>Explore all the games I have played, organized by platform and time. Drag to move around freely in 2D.</p> {/* Explain the purpose and movement of the timeline. */}
             </div> {/* Finish the timeline heading text group. */}
           </div> {/* Finish the timeline heading group. */}
-          <div className="timeline-interaction-guide" aria-label="Timeline controls guide"> {/* Explain the three main timeline interactions. */}
+          <div className="timeline-interaction-guide" role="group" aria-label="Timeline controls guide"> {/* Explain the three main timeline interactions. */}
             <span className="interaction-guide-item"><span aria-hidden="true">✋</span> Drag: Move in any direction</span> {/* Explain dragging. */}
             <span className="interaction-guide-item"><span aria-hidden="true">☝</span> Click: View genre</span> {/* Explain normal clicking. */}
             <span className="interaction-guide-item"><span aria-hidden="true">✦</span> Double-click: Favorite game</span> {/* Explain favorite-game double clicking. */}
           </div> {/* Finish the interaction guide. */}
         </div> {/* Finish the main toolbar row. */}
-        <div className="timeline-controls"> {/* Group the zoom and recenter controls. */}
+        <div className="timeline-controls" role="group" aria-label="Timeline zoom and recenter controls"> {/* Group the zoom and recenter controls. */}
           <button type="button" className="zoom-button" onClick={controls.zoomOut} aria-label="Zoom out">−</button> {/* Let visitors zoom outward without a mouse wheel. */}
           <span className="zoom-label" aria-live="polite">{controls.zoomLabel}</span> {/* Display the current zoom percentage. */}
           <button type="button" className="zoom-button" onClick={controls.zoomIn} aria-label="Zoom in">+</button> {/* Let visitors zoom inward without a mouse wheel. */}

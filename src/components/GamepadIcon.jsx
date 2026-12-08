@@ -1,15 +1,10 @@
-// Display a reusable compact controller icon that matches the provided reference proportions.
-function GamepadIcon({ className }) { // Receive a class name so the same controller can be sized in different locations.
-  return ( // Return the reusable compact controller SVG.
-    <svg className={className} viewBox="0 0 54 42" aria-hidden="true" focusable="false"> {/* Create a shorter controller shape with proportions closer to the provided reference. */}
-      <path d="M16 11H38C42 11 45 14 47 19L50 29C51 33 49 36 46 36C43 36 41 34 39 31L36 27H18L15 31C13 34 11 36 8 36C5 36 3 33 4 29L7 19C9 14 12 11 16 11Z" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /> {/* Draw the compact flat-top shell and shorter tapered grips. */}
-      <path d="M16 18V25M12.5 21.5H19.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" /> {/* Draw the compact directional pad on the left side. */}
-      <circle cx="37" cy="19.5" r="1.9" fill="currentColor" /> {/* Draw the upper action button on the right side. */}
-      <circle cx="41.5" cy="24" r="1.9" fill="currentColor" /> {/* Draw the lower action button on the right side. */}
-      <circle cx="24" cy="21.5" r="1" fill="currentColor" /> {/* Draw the first small center button. */}
-      <circle cx="29" cy="21.5" r="1" fill="currentColor" /> {/* Draw the second small center button. */}
-    </svg> /* Finish the compact controller SVG. */
-  ); // Finish returning the controller icon.
-} // Finish the GamepadIcon component.
+// Display the selected filled controller icon in the shared website branding.
+function GamepadIcon({ className }) { // Receive the class used to size the controller.
+  return ( // Render the selected scalable SVG.
+    <svg className={className} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" color="hsl(242, 73%, 46%)" stroke="currentColor" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"> {/* Hide the decorative icon from assistive technology because adjacent text identifies the section. */}
+      <path fill="currentColor" stroke="none" fillRule="evenodd" d="M15 8h18c7 0 11 7 12 15l1 10c.4 7-7 9-11 3l-5-7H18l-5 7C9 42 1.6 40 2 33l1-10C4 15 8 8 15 8ZM12 15v4H8v4h4v4h4v-4h4v-4h-4v-4Zm22 0a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6Zm5 5a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6Zm-5 5a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6Zm-5-5a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6Z" /> {/* Preserve the exact silhouette and button cutouts supplied by the administrator. */}
+    </svg> /* Finish the decorative icon. */
+  ); // Finish returning the icon.
+} // Finish the component.
 
-export default GamepadIcon; // Allow the website to reuse the same compact controller everywhere.
+export default GamepadIcon; // Reuse the selected icon throughout the site.

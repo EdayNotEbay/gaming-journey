@@ -1,5 +1,8 @@
-import { useEffect, useState } from "react"; // Import React tools used by the admin login and game form.
-import { getPlatformTimelineYear } from "../data/platformTimelineYears.js"; // Import the shared temporary platform-year rule.
+import { useEffect, useRef, useState } from "react"; // Import React tools used by the admin login and game form.
+import { getPlatformTimelineYear } from "../data/platformTimelineYears.js"; // Derive the year from the selected platform.
+import { isCoverUrl } from "../data/coverImages.js"; // Validate ordinary image URLs.
+import { prepareCoverImage } from "../utils/prepareCoverImage.js"; // Resize local image files for storage.
+import useGames from "../hooks/useGames.js"; // Load the genres already used throughout the library.
 
 // Keep the supported timeline platforms together.
 const platformNames = [ // Start the supported platform list.
@@ -17,29 +20,21 @@ const platformNames = [ // Start the supported platform list.
 const emptyGameForm = { // Start the empty form object.
   name: "", // Store the game title field.
   platform: "PC", // Start the platform field with PC selected.
-  genres: "", // Store comma-separated genres before converting them to an array.
+  genres: [], // Store the selected genre names as an array.
   rating: "5", // Store the personal rating field as form text.
-  timelineDate: getPlatformTimelineYear("PC"), // Start the timeline year at the user's 2019 PC gaming start year.
   cover: "", // Store the game cover URL field.
   isFavorite: false, // Store whether the game should receive the favorite glow.
 }; // Finish the empty form object.
 
-// Convert comma-separated genre text into the array stored by the API.
-function parseGenres(genreText) { // Receive the raw genre input text.
-  const genreParts = genreText.split(","); // Split the text wherever the administrator typed a comma.
-  const cleanedGenres = []; // Start an empty list for cleaned genre names.
-  genreParts.forEach(function (genreName) { // Inspect every typed genre value.
-    const cleanedGenre = genreName.trim(); // Remove extra spaces around the genre name.
-    if (cleanedGenre !== "") { // Check whether the cleaned genre still contains text.
-      cleanedGenres.push(cleanedGenre); // Add the cleaned genre to the final array.
-    } // Finish checking the cleaned genre.
-  }); // Finish cleaning the typed genres.
-  return cleanedGenres; // Return the completed genre array.
-} // Finish the genre parsing helper.
-
 // Display the protected Add Game admin page.
 function AddGamePage() { // Create the Add Game page component.
   const [formData, setFormData] = useState(emptyGameForm); // Store the current game form values.
+  const [coverFile, setCoverFile] = useState(null); // Store the selected local cover file.
+  const [isPreparing, setIsPreparing] = useState(false); // Track image preparation before previewing.
+  const fileInputRef = useRef(null); // Keep access to the native file input for clearing it.
+  const formRevision = useRef(0); // Track form changes so stale asynchronous previews cannot be saved.
+  const { games } = useGames(); // Read existing game genres from the current library.
+  const genreOptions = [...new Set(games.flatMap(function (game) { return game.genres; }))].sort(); // Offer every unique genre used on the website.
   const [previewGame, setPreviewGame] = useState(null); // Store the latest validated game preview.
   const [statusMessage, setStatusMessage] = useState(""); // Store feedback shown below the form.
   const [password, setPassword] = useState(""); // Store the administrator password field.
@@ -66,20 +61,49 @@ function AddGamePage() { // Create the Add Game page component.
     checkSession(); // Check the existing administrator session.
   }, []); // Run the session check only once.
 
+  // Discard the old preview whenever its underlying form data changes.
+  function invalidatePreview() { // Mark the current preview as outdated.
+    formRevision.current += 1; // Increment the revision to cancel stale image preparation.
+    setPreviewGame(null); // Require a fresh preview before saving.
+    setStatusMessage(""); // Remove outdated form feedback.
+  } // Finish invalidating the preview.
+
+  // Toggle one genre in the checkbox picker.
+  function handleGenreChange(event) { // Receive the selected checkbox.
+    const genre = event.target.value; // Read its genre name.
+    const selected = event.target.checked; // Read whether it was checked.
+    invalidatePreview(); // Discard any preview of the old genre list.
+    setFormData(function (current) { // Update only the genre array.
+      if (selected) { // Check whether the genre was selected.
+        return { ...current, genres: [...current.genres, genre] }; // Append the newly selected genre.
+      } // Finish handling a checked genre.
+      return { ...current, genres: current.genres.filter(function (name) { return name !== genre; }) }; // Remove an unchecked genre.
+    }); // Finish updating the genre list.
+  } // Finish the genre picker handler.
+
+  // Read the chosen local cover file.
+  function handleCoverFileChange(event) { // Receive the file picker event.
+    invalidatePreview(); // Discard the old cover preview.
+    setCoverFile(event.target.files[0] || null); // Store the selected file or reset to no file.
+  } // Finish selecting a cover.
+
+  // Clear the native file input and restore the URL option.
+  function clearCoverFile() { // Reset the selected local image.
+    invalidatePreview(); // Require a fresh preview.
+    setCoverFile(null); // Restore the URL input.
+    if (fileInputRef.current !== null) { // Check whether the native input is mounted.
+      fileInputRef.current.value = ""; // Clear the browser's selected filename.
+    } // Finish clearing the file input.
+  } // Finish resetting the selected cover.
+
   // Update any text or select field in the game form.
   function handleFieldChange(event) { // Receive the changed form control.
     const fieldName = event.target.name; // Read the field name from the changed control.
     const fieldValue = event.target.value; // Read the new field value.
-    setFormData(function (currentFormData) { // Update the form using the latest stored values.
-      const updatedFormData = { // Start the complete updated form object.
-        ...currentFormData, // Keep every form field that did not change.
-        [fieldName]: fieldValue, // Replace only the field that changed.
-      }; // Finish building the updated form object.
-      if (fieldName === "platform") { // Check whether the administrator selected a different platform.
-        updatedFormData.timelineDate = getPlatformTimelineYear(fieldValue); // Automatically apply the temporary timeline year for that platform.
-      } // Finish checking the platform field.
-      return updatedFormData; // Return the completed form update.
-    }); // Finish updating the form state.
+    invalidatePreview(); // Require a new preview after changing a field.
+    setFormData(function (currentFormData) { // Update only the changed field.
+      return { ...currentFormData, [fieldName]: fieldValue }; // Preserve all other form fields.
+    }); // Finish updating the form.
   } // Finish the text and select field handler.
 
   // Update the administrator password field.
@@ -90,6 +114,7 @@ function AddGamePage() { // Create the Add Game page component.
   // Update the favorite checkbox separately because it stores a boolean.
   function handleFavoriteChange(event) { // Receive the favorite checkbox change.
     const favoriteValue = event.target.checked; // Read whether the checkbox is currently selected.
+    invalidatePreview(); // Discard the preview with the old favorite status.
     setFormData(function (currentFormData) { // Update the form using the latest stored values.
       return { // Return the complete updated form object.
         ...currentFormData, // Keep every form field that did not change.
@@ -129,30 +154,56 @@ function AddGamePage() { // Create the Add Game page component.
     } catch { // Handle a network problem during logout.
       setStatusMessage("The local session was cleared, but the logout endpoint could not be reached."); // Explain the partial logout result.
     } // Finish protected logout handling.
+    resetForm(); // Clear any selected files and invalidate pending previews.
     setIsAuthenticated(false); // Hide the protected Add Game controls.
     setPreviewGame(null); // Remove any private game preview.
     setStatusMessage("Logged out."); // Confirm the logout state.
   } // Finish the administrator logout handler.
 
   // Build a preview using the same shape as the public game data.
-  function handlePreview(event) { // Receive the Add Game form submission.
-    event.preventDefault(); // Keep the browser from reloading the page.
-    const genreList = parseGenres(formData.genres); // Convert the typed genres into an array.
-    if (genreList.length === 0) { // Check whether at least one valid genre was entered.
-      setStatusMessage("Enter at least one genre before previewing the game."); // Explain what needs to be fixed.
-      return; // Stop before building an invalid preview.
-    } // Finish validating the genre list.
-    const newPreviewGame = { // Build the preview using the same fields as the public API.
-      name: formData.name.trim(), // Store the cleaned game title.
-      platform: formData.platform, // Store the selected platform.
-      genres: genreList, // Store the completed genre array.
-      rating: Number(formData.rating), // Convert the rating field into a number.
-      timelineDate: formData.timelineDate.trim(), // Store the optional timeline date.
-      cover: formData.cover.trim(), // Store the cleaned cover URL.
-      isFavorite: formData.isFavorite, // Store the favorite boolean.
-    }; // Finish building the preview game.
-    setPreviewGame(newPreviewGame); // Display the validated game preview.
-    setStatusMessage("Preview ready. Save the game when everything looks correct."); // Explain the next administrator action.
+  async function handlePreview(event) { // Receive the Add Game form submission.
+    event.preventDefault(); // Prevent a browser reload.
+    if (isPreparing || isSaving) { // Check whether a request is already running.
+      return; // Prevent duplicate actions.
+    } // Finish checking the busy state.
+    setPreviewGame(null); // Clear the old preview before validation.
+    const revision = formRevision.current; // Remember this version of the form.
+    if (formData.name.trim() === "" || formData.genres.length === 0) { // Require a name and at least one selected genre.
+      setStatusMessage("Enter a game name and select at least one genre."); // Announce the validation error.
+      return; // Stop before preparing invalid game data.
+    } // Finish checking the required fields.
+    let cover = formData.cover.trim(); // Start with the URL entered by the administrator.
+    if (coverFile === null && isCoverUrl(cover) === false) { // Require a valid URL when no file is selected.
+      setStatusMessage("Enter a valid cover image URL or choose an image file."); // Announce the missing or invalid cover.
+      return; // Stop before building a preview without artwork.
+    } // Finish checking the cover choice.
+    setIsPreparing(true); // Prevent repeated preview actions during image preparation.
+    try { // Prepare the selected image and build the preview.
+      if (coverFile !== null) { // Check whether a local file was chosen.
+        setStatusMessage("Preparing cover image..."); // Announce image preparation.
+        cover = await prepareCoverImage(coverFile); // Compress the file into a small persistent JPEG.
+      } // Finish preparing the selected file.
+      if (revision !== formRevision.current) { // Check whether the form changed while preparing the image.
+        return; // Ignore the outdated result.
+      } // Finish checking the form revision.
+      const newPreviewGame = { // Build the game object using the current validated form.
+        name: formData.name.trim(), // Store the cleaned game title.
+        platform: formData.platform, // Store the selected platform.
+        genres: [...formData.genres], // Copy the selected genres into the preview.
+        rating: Number(formData.rating), // Convert the rating into a number.
+        timelineDate: getPlatformTimelineYear(formData.platform), // Derive the timeline year automatically.
+        cover: cover, // Store the URL or compressed local cover.
+        isFavorite: formData.isFavorite, // Store the selected favorite state.
+      }; // Finish building the preview.
+      setPreviewGame(newPreviewGame); // Display the validated game preview.
+      setStatusMessage("Preview ready. Save the game when everything looks correct."); // Announce the next available action.
+    } catch (error) { // Handle an unreadable or oversized image.
+      if (revision === formRevision.current) { // Check that the error still belongs to the current form.
+        setStatusMessage(error.message || "Unable to prepare the cover image."); // Announce the image preparation error.
+      } // Finish checking the form revision.
+    } finally { // Always reset the preparation state.
+      setIsPreparing(false); // Enable previewing again.
+    } // Finish preparing the preview.
   } // Finish the preview handler.
 
   // Permanently save the previewed game to Cloudflare D1.
@@ -176,8 +227,7 @@ function AddGamePage() { // Create the Add Game page component.
         setIsSaving(false); // Allow another save attempt after the error.
         return; // Stop before clearing the form.
       } // Finish checking the save result.
-      setFormData(emptyGameForm); // Clear the form after a successful permanent save.
-      setPreviewGame(null); // Remove the saved game preview.
+      resetForm(); // Clear the form, file picker, and preview after saving.
       setStatusMessage("Game saved. It will now appear across the website."); // Confirm that D1 now contains the new game.
     } catch { // Handle a missing or unreachable game API.
       setStatusMessage("Unable to reach the Cloudflare game API."); // Explain the connection problem.
@@ -187,6 +237,7 @@ function AddGamePage() { // Create the Add Game page component.
 
   // Clear the current game form and preview.
   function resetForm() { // Reset the Add Game form.
+    clearCoverFile(); // Clear the uploaded image and invalidate any pending preview.
     setFormData(emptyGameForm); // Restore every game field to its empty value.
     setPreviewGame(null); // Remove the current preview.
     setStatusMessage(""); // Clear the current status message.
@@ -233,10 +284,23 @@ function AddGamePage() { // Create the Add Game page component.
                 })} {/* Finish building platform options. */}
               </select> {/* Finish the platform dropdown. */}
             </label> {/* Finish the platform field. */}
-            <label className="add-game-field add-game-field-wide"> {/* Give the genres field the full form width. */}
-              <span>Genres</span> {/* Label the multiple-genre input. */}
-              <input type="text" name="genres" value={formData.genres} onChange={handleFieldChange} placeholder="Action RPG, Open World, Adventure" required /> {/* Let the administrator enter multiple comma-separated genres. */}
-            </label> {/* Finish the genres field. */}
+            <fieldset className="add-game-genres add-game-field-wide"> {/* Group the genre choices with an accessible legend. */}
+              <legend>Genres</legend> {/* Label the complete checkbox group. */}
+              <details className="genre-picker"> {/* Provide a native keyboard-accessible expandable picker. */}
+                <summary>{formData.genres.length} selected · Choose genres</summary> {/* Announce the current selection count. */}
+                <div className="genre-picker-options"> {/* Arrange the individually labeled checkboxes. */}
+                  {genreOptions.map(function (genre) { /* Render every existing genre as a checkbox. */
+                    return ( /* Return the current genre option. */
+                      <label key={genre} className="genre-picker-option"> {/* Associate the genre name with its checkbox. */}
+                        <input type="checkbox" value={genre} checked={formData.genres.includes(genre)} onChange={handleGenreChange} /> {/* Allow independent multi-selection. */}
+                        <span>{genre}</span> {/* Display the readable genre name. */}
+                      </label> /* Finish the genre option. */
+                    ); // Finish returning the option.
+                  })} {/* Finish rendering the genre choices. */}
+                </div> {/* Finish the checkbox list. */}
+              </details> {/* Finish the expandable genre picker. */}
+              <p className="add-game-help" aria-live="polite">{formData.genres.join(", ") || "Select at least one genre."}</p> {/* Show all currently selected genres. */}
+            </fieldset> {/* Finish the genre group. */}
             <label className="add-game-field"> {/* Group the rating label and dropdown. */}
               <span>My Personal Rating</span> {/* Label the personal rating dropdown. */}
               <select name="rating" value={formData.rating} onChange={handleFieldChange}> {/* Let the administrator select a rating out of five. */}
@@ -251,20 +315,25 @@ function AddGamePage() { // Create the Add Game page component.
                 <option value="1">1.0 / 5</option> {/* Offer a one-star rating. */}
               </select> {/* Finish the rating dropdown. */}
             </label> {/* Finish the rating field. */}
-            <label className="add-game-field"> {/* Group the timeline date label and input. */}
-              <span>Timeline Year</span> {/* Label the automatically assigned platform timeline year. */}
-              <input type="text" name="timelineDate" value={formData.timelineDate} readOnly /> {/* Show the platform-based timeline year without requiring manual entry. */}
-            </label> {/* Finish the timeline date field. */}
-            <label className="add-game-field add-game-field-wide"> {/* Give the cover URL field the full form width. */}
-              <span>Cover Image URL</span> {/* Label the cover artwork input. */}
-              <input type="url" name="cover" value={formData.cover} onChange={handleFieldChange} placeholder="https://example.com/game-cover.jpg" required /> {/* Let the administrator enter the game cover URL. */}
-            </label> {/* Finish the cover URL field. */}
+            <fieldset className="add-game-cover-choice add-game-field-wide" aria-describedby="cover-help"> {/* Group the two alternative cover sources. */}
+              <legend>Cover Image (required)</legend> {/* Explain that either cover source is required. */}
+              <p id="cover-help" className="add-game-help">Enter an image URL or upload a JPG, PNG or WebP file (up to 10 MB).</p> {/* Explain the valid alternatives and file size. */}
+              <label className="add-game-field"> {/* Associate the URL input with its visible label. */}
+                <span>Cover Image URL</span> {/* Label the web image field. */}
+                <input type="url" name="cover" value={formData.cover} onChange={handleFieldChange} placeholder="https://example.com/game-cover.jpg" disabled={coverFile !== null} /> {/* Allow a URL when no local file is selected. */}
+              </label> {/* Finish the URL field. */}
+              <label className="add-game-field"> {/* Associate the native file picker with its visible label. */}
+                <span>Upload Cover Image</span> {/* Label the local image upload. */}
+                <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleCoverFileChange} /> {/* Let the administrator select an image from the computer. */}
+              </label> {/* Finish the file picker field. */}
+              {coverFile !== null && <button type="button" className="add-game-secondary-button" onClick={clearCoverFile}>Remove File</button>} {/* Restore URL entry after removing the file. */}
+            </fieldset> {/* Finish the cover source group. */}
             <label className="add-game-favorite-field"> {/* Group the favorite checkbox and its text. */}
               <input type="checkbox" checked={formData.isFavorite} onChange={handleFavoriteChange} /> {/* Let the administrator mark the game as a favorite. */}
               <span>Mark as Favorite Game</span> {/* Explain the favorite checkbox. */}
             </label> {/* Finish the favorite checkbox field. */}
             <div className="add-game-actions"> {/* Group the game form action buttons. */}
-              <button type="submit" className="add-game-primary-button">Preview Game</button> {/* Validate the form and build the preview. */}
+              <button type="submit" className="add-game-primary-button" disabled={isPreparing || isSaving}>Preview Game</button> {/* Validate the form and build the preview. */}
               <button type="button" className="add-game-secondary-button" onClick={resetForm}>Clear</button> {/* Reset the complete game form. */}
             </div> {/* Finish the game form actions. */}
             <p className="add-game-status" aria-live="polite">{statusMessage}</p> {/* Display game form feedback. */}
@@ -276,7 +345,7 @@ function AddGamePage() { // Create the Add Game page component.
               <div className="add-game-preview-card"> {/* Create the game preview card. */}
                 <img src={previewGame.cover} alt={previewGame.name + " cover"} /> {/* Display the entered game cover. */}
                 <h4>{previewGame.name}</h4> {/* Display the entered game title. */}
-                <p>{previewGame.platform}</p> {/* Display the selected platform. */}
+                <p>{previewGame.platform} · {previewGame.timelineDate}</p> {/* Display the platform and its automatically derived year. */}
                 <p>{previewGame.genres.join(" • ")}</p> {/* Display every entered genre. */}
                 <p>★ {previewGame.rating.toFixed(1)} / 5</p> {/* Display the entered personal rating. */}
                 <button type="button" className="add-game-primary-button" onClick={handleSaveGame} disabled={isSaving}>Save Game</button> {/* Permanently save the validated preview to Cloudflare D1. */}

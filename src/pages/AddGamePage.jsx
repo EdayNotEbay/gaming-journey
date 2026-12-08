@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"; // Import React tools used by the admin login and game form.
 import { getPlatformTimelineYear } from "../data/platformTimelineYears.js"; // Derive the year from the selected platform.
 import { isCoverUrl } from "../data/coverImages.js"; // Validate ordinary image URLs.
-import { prepareCoverImage } from "../utils/prepareCoverImage.js"; // Resize local image files for storage.
+import { prepareCoverImage, validateCoverImageUrl } from "../utils/prepareCoverImage.js"; // Validate remote images and resize local covers.
 import useGames from "../hooks/useGames.js"; // Load the genres already used throughout the library.
 
 // Keep the supported timeline platforms together.
@@ -189,7 +189,10 @@ function AddGamePage() { // Create the Add Game page component.
       if (coverFile !== null) { // Check whether a local file was chosen.
         setStatusMessage("Preparing cover image..."); // Announce image preparation.
         cover = await prepareCoverImage(coverFile); // Compress the file into a small persistent JPEG.
-      } // Finish preparing the selected file.
+      } else { // Check the entered URL when no file was selected.
+        setStatusMessage("Checking cover image URL..."); // Announce validation progress.
+        await validateCoverImageUrl(cover); // Require the browser to load a real image before previewing.
+      } // Finish validating the selected cover source.
       if (revision !== formRevision.current) { // Check whether the form changed while preparing the image.
         return; // Ignore the outdated result.
       } // Finish checking the form revision.
@@ -324,14 +327,14 @@ function AddGamePage() { // Create the Add Game page component.
             </label> {/* Finish the rating field. */}
             <fieldset className="add-game-cover-choice add-game-field-wide" aria-describedby="cover-help"> {/* Group the two alternative cover sources. */}
               <legend>Cover Image (required)</legend> {/* Explain that either cover source is required. */}
-              <p id="cover-help" className="add-game-help">Enter an image URL or upload a JPG, PNG or WebP file (up to 10 MB). Clear the URL or remove the selected file to switch options.</p> {/* Explain the valid alternatives and file size. */}
+              <p id="cover-help" className="add-game-help">Enter a direct image URL (including WebP) or upload a JPG, PNG or WebP file (up to 10 MB). Clear the URL or remove the selected file to switch options.</p> {/* Explain the valid alternatives and file size. */}
               <label className="add-game-field"> {/* Associate the URL input with its visible label. */}
                 <span>Cover Image URL</span> {/* Label the web image field. */}
-                <input type="url" name="cover" value={formData.cover} onChange={handleFieldChange} placeholder="https://example.com/game-cover.jpg" disabled={coverFile !== null} /> {/* Allow a URL when no local file is selected. */}
+                <input type="url" name="cover" value={formData.cover} onChange={handleFieldChange} placeholder="https://example.com/game-cover.webp" aria-describedby="cover-help" disabled={coverFile !== null} /> {/* Allow a URL when no local file is selected. */}
               </label> {/* Finish the URL field. */}
               <label className="add-game-field"> {/* Associate the native file picker with its visible label. */}
                 <span>Upload Cover Image</span> {/* Label the local image upload. */}
-                <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleCoverFileChange} disabled={formData.cover.trim() !== ""} /> {/* Let the administrator select an image from the computer. */}
+                <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-describedby="cover-help" onChange={handleCoverFileChange} disabled={formData.cover.trim() !== ""} /> {/* Let the administrator select an image from the computer. */}
               </label> {/* Finish the file picker field. */}
               {coverFile !== null && <button type="button" className="add-game-secondary-button" onClick={clearCoverFile}>Remove File</button>} {/* Restore URL entry after removing the file. */}
             </fieldset> {/* Finish the cover source group. */}

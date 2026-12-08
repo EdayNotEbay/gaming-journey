@@ -6,13 +6,13 @@ import { getPlatformTimelineYear } from "../data/platformTimelineYears.js"; // I
 // Keep the platform order and canvas positions in one place.
 const platformLayouts = [ // Start the platform layout list.
   { name: "PS2", className: "platform-ps2", brandIcon: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Playstation_logo_colour.svg/3840px-Playstation_logo_colour.svg.png" }, // Position PS2 and use the PlayStation brand icon.
-  { name: "PS3", className: "platform-ps3", brandIcon: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Playstation_logo_colour.svg/3840px-Playstation_logo_colour.svg.png" }, // Position PS3 and use the PlayStation brand icon.
   { name: "Xbox 360", className: "platform-xbox-360", brandIcon: "https://cdn.icon-icons.com/icons2/2699/PNG/512/xbox_logo_icon_169692.png" }, // Position Xbox 360 and use the Xbox brand icon.
+  { name: "PS3", className: "platform-ps3", brandIcon: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4e/Playstation_logo_colour.svg/3840px-Playstation_logo_colour.svg.png" }, // Position PS3 and use the PlayStation brand icon.
   { name: "Wii", className: "platform-wii", brandIcon: "https://upload.wikimedia.org/wikipedia/commons/1/1c/Wii_logo.png" }, // Position Wii and use the Wii brand logo.
   { name: "Wii U", className: "platform-wii-u", brandIcon: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/WiiU.svg/3840px-WiiU.svg.png" }, // Position Wii U and use the Wii U brand logo.
   { name: "Xbox One", className: "platform-xbox-one", brandIcon: "https://cdn.icon-icons.com/icons2/2699/PNG/512/xbox_logo_icon_169692.png" }, // Position Xbox One and use the Xbox brand icon.
-  { name: "Oculus Quest 2", className: "platform-quest-2", brandIcon: "https://images.rawpixel.com/image_png_1300/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvdjEwOTEtMDUucG5n.png" }, // Position Quest 2 and use the Meta brand icon.
   { name: "PC", className: "platform-pc", brandIcon: "https://i.redd.it/5be3ypqjts171.jpg" }, // Position PC and use the Windows brand icon.
+  { name: "Oculus Quest 2", className: "platform-quest-2", brandIcon: "https://images.rawpixel.com/image_png_1300/czNmcy1wcml2YXRlL3Jhd3BpeGVsX2ltYWdlcy93ZWJzaXRlX2NvbnRlbnQvbHIvdjEwOTEtMDUucG5n.png" }, // Position Quest 2 and use the Meta brand icon.
 ]; // Finish the platform layout list.
 
 // Return every game that belongs to one platform.

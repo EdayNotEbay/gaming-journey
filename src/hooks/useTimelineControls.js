@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react"; // Import React tools used by the timeline interaction hook.
+import { flushSync } from "react-dom"; // Commit a zoom change before measuring the canvas again.
+import { useCallback, useLayoutEffect, useEffect, useRef, useState } from "react"; // Import React tools used by the timeline interaction hook.
 
 // Keep every zoom setting together so class names, scales, and labels cannot get out of sync.
 const zoomLevels = [ // Start the complete zoom configuration.
@@ -40,35 +41,18 @@ function centerViewport(viewport, scale) { // Receive the timeline viewport and 
 function useTimelineControls() { // Create the reusable timeline interaction hook.
   const viewportRef = useRef(null); // Keep a reference to the scrollable timeline viewport.
   const dragState = useRef({ active: false, moved: false, captured: false, startX: 0, startY: 0, scrollLeft: 0, scrollTop: 0 }); // Store drag values without rerendering the timeline.
-  const pendingZoomRef = useRef(null); // Store the canvas point that should stay fixed while zoom changes.
   const zoomIndexRef = useRef(defaultZoomIndex); // Keep the current zoom available immediately inside browser event listeners.
   const [zoomIndex, setZoomIndex] = useState(defaultZoomIndex); // Store the current zoom so React updates the displayed timeline.
   const zoomLevel = zoomLevels[zoomIndex]; // Read the current class name, numeric scale, and label from one source.
 
   // Start the timeline centered on the same logical area used by the recenter button.
-  useEffect(function () { // Run once after the timeline viewport is available.
+  useLayoutEffect(function () { // Center the viewport before the first browser paint.
     const viewport = viewportRef.current; // Read the current viewport element.
     if (viewport === null) { // Check whether the viewport exists.
       return; // Stop when the viewport is unavailable.
     } // Finish checking the viewport.
     centerViewport(viewport, zoomLevels[defaultZoomIndex].scale); // Center the starting view using the normal zoom scale.
   }, []); // Keep the initial centering effect from repeating.
-
-  // Restore the same canvas point under the mouse after React applies a new zoom level.
-  useEffect(function () { // Run whenever React finishes changing the zoom scale.
-    const viewport = viewportRef.current; // Read the current viewport element.
-    const savedPoint = pendingZoomRef.current; // Read the point saved immediately before the zoom changed.
-    if (viewport === null) { // Check whether the viewport exists.
-      return; // Stop when the viewport is unavailable.
-    } // Finish checking the viewport.
-    if (savedPoint === null) { // Check whether this zoom change has a saved focus point.
-      return; // Stop when no zoom repositioning is needed.
-    } // Finish checking the saved point.
-    const targetLeft = savedPoint.canvasX * zoomLevel.scale - savedPoint.viewportX; // Calculate the horizontal scroll that keeps the same canvas point under the mouse.
-    const targetTop = savedPoint.canvasY * zoomLevel.scale - savedPoint.viewportY; // Calculate the vertical scroll that keeps the same canvas point under the mouse.
-    setViewportScroll(viewport, targetLeft, targetTop); // Apply the new clamped scroll position after zooming.
-    pendingZoomRef.current = null; // Clear the saved zoom point after it has been restored.
-  }, [zoomLevel.scale]); // Repeat only when the active numeric zoom scale changes.
 
   // Change zoom while preserving one chosen screen point.
   const changeZoom = useCallback(function changeZoomAtPoint(nextIndex, clientX, clientY) { // Receive the requested zoom index and focus point.
@@ -85,15 +69,23 @@ function useTimelineControls() { // Create the reusable timeline interaction hoo
     if (viewport === null) { // Check whether the viewport exists.
       return; // Stop when the viewport is unavailable.
     } // Finish checking the viewport.
-    const bounds = viewport.getBoundingClientRect(); // Read the viewport position and dimensions on the screen.
-    const viewportX = clientX - bounds.left; // Convert the screen X coordinate into a viewport X coordinate.
-    const viewportY = clientY - bounds.top; // Convert the screen Y coordinate into a viewport Y coordinate.
-    const currentScale = zoomLevels[zoomIndexRef.current].scale; // Read the numeric scale before changing zoom.
-    const canvasX = (viewport.scrollLeft + viewportX) / currentScale; // Find the unscaled canvas X coordinate under the focus point.
-    const canvasY = (viewport.scrollTop + viewportY) / currentScale; // Find the unscaled canvas Y coordinate under the focus point.
-    pendingZoomRef.current = { canvasX: canvasX, canvasY: canvasY, viewportX: viewportX, viewportY: viewportY }; // Save the canvas and viewport coordinates for the next render.
-    zoomIndexRef.current = nextIndex; // Update the immediate zoom reference for browser events.
-    setZoomIndex(nextIndex); // Ask React to render the new zoom level.
+    const canvas = viewport.querySelector(".timeline-canvas"); // Find the transformed timeline content.
+    if (canvas === null) { // Check whether the canvas has mounted.
+      return; // Leave zoom unchanged when no canvas is available.
+    } // Finish checking the canvas.
+    const previousBounds = canvas.getBoundingClientRect(); // Read the actual painted canvas before changing zoom.
+    const currentScale = zoomLevels[zoomIndexRef.current].scale; // Read the scale that matches the current DOM.
+    const canvasX = (clientX - previousBounds.left) / currentScale; // Locate the logical point under the cursor horizontally.
+    const canvasY = (clientY - previousBounds.top) / currentScale; // Locate the logical point under the cursor vertically.
+    const nextScale = zoomLevels[nextIndex].scale; // Read the requested new scale.
+    flushSync(function () { // Update the canvas and its scroll bounds together before another wheel event can run.
+      zoomIndexRef.current = nextIndex; // Keep the browser event reference in sync with React.
+      setZoomIndex(nextIndex); // Render the new scale immediately.
+    }); // Finish the synchronous zoom update.
+    const nextBounds = canvas.getBoundingClientRect(); // Measure the canvas after its new scale is applied.
+    const targetLeft = viewport.scrollLeft + nextBounds.left + canvasX * nextScale - clientX; // Correct horizontal scrolling to preserve the cursor anchor.
+    const targetTop = viewport.scrollTop + nextBounds.top + canvasY * nextScale - clientY; // Correct vertical scrolling to preserve the cursor anchor.
+    setViewportScroll(viewport, targetLeft, targetTop); // Restore the anchored point before the browser paints.
   }, []); // Keep the zoom-change function stable for the native wheel listener.
 
   // Return the visible center of the timeline for zoom-button actions.
@@ -212,7 +204,7 @@ function useTimelineControls() { // Create the reusable timeline interaction hoo
     dragState.current.moved = false; // Reset the drag flag after suppressing the drag-generated click.
   } // Finish the click-capture handler.
 
-  // Attach native listeners for wheel zoom and Space-key blocking while the timeline is mounted.
+  // Attach the native wheel listener while the timeline is mounted.
   useEffect(function () { // Set up timeline-specific browser listeners.
     const viewport = viewportRef.current; // Read the current timeline viewport.
     if (viewport === null) { // Check whether the viewport exists.
@@ -221,6 +213,9 @@ function useTimelineControls() { // Create the reusable timeline interaction hoo
 
     // Consume wheel movement and convert it into pointer-centered zoom.
     function handleWheel(event) { // Receive a native wheel event from the timeline.
+      if (event.ctrlKey || event.metaKey) { // Preserve browser and assistive magnification shortcuts.
+        return; // Let the browser handle its own zoom gesture.
+      } // Finish checking the modifier keys.
       event.preventDefault(); // Stop native scrolling while the pointer is over the timeline.
       if (event.deltaY < 0) { // Check whether the wheel moved upward.
         changeZoom(zoomIndexRef.current + 1, event.clientX, event.clientY); // Zoom inward around the exact mouse position.
@@ -231,31 +226,30 @@ function useTimelineControls() { // Create the reusable timeline interaction hoo
       } // Finish checking downward wheel movement.
     } // Finish the native wheel handler.
 
-    // Keep Space from scrolling or activating controls while the Timeline page is mounted.
-    function blockSpacebar(event) { // Receive keyboard events before focused controls handle them.
-      if (event.code !== "Space") { // Check whether the pressed key is something other than Space.
-        return; // Leave every non-Space key unchanged.
-      } // Finish checking the key.
-      event.preventDefault(); // Stop the browser's default Space-key action.
-      event.stopPropagation(); // Stop Space from reaching a focused timeline control.
-      const activeElement = document.activeElement; // Read the element that currently owns keyboard focus.
-      if (activeElement !== null && activeElement.classList.contains("game-card")) { // Check whether a game card currently has focus.
-        activeElement.blur(); // Remove focus from the game card so no focus border remains.
-      } // Finish checking the focused element.
-    } // Finish the Space-key blocker.
-
     viewport.addEventListener("wheel", handleWheel, { passive: false }); // Attach a non-passive wheel listener so native scrolling can be prevented.
-    window.addEventListener("keydown", blockSpacebar, true); // Block Space keydown while this timeline hook is mounted.
-    window.addEventListener("keyup", blockSpacebar, true); // Block Space keyup while this timeline hook is mounted.
 
     return function () { // Remove native listeners when the timeline component unmounts.
       viewport.removeEventListener("wheel", handleWheel); // Remove the timeline wheel listener.
-      window.removeEventListener("keydown", blockSpacebar, true); // Remove the Timeline page Space keydown listener.
-      window.removeEventListener("keyup", blockSpacebar, true); // Remove the Timeline page Space keyup listener.
     }; // Finish the listener cleanup function.
   }, [changeZoom]); // Reuse the stable zoom function while keeping the browser listener setup correct.
 
+  // Allow keyboard users to pan the focused timeline without interrupting buttons.
+  function handleKeyDown(event) { // Receive keyboard input from the timeline viewport.
+    if (event.target !== viewportRef.current) { // Check whether a child control has focus.
+      return; // Preserve native keyboard activation on cards and buttons.
+    } // Finish checking the focused element.
+    const directions = { ArrowLeft: [-80, 0], ArrowRight: [80, 0], ArrowUp: [0, -80], ArrowDown: [0, 80], Space: [0, 0] }; // Define keyboard pan directions and prevent viewport Space scrolling.
+    const movement = directions[event.code]; // Look up the requested keyboard movement.
+    if (movement === undefined) { // Check whether the key belongs to the timeline controls.
+      return; // Leave unrelated keys unchanged.
+    } // Finish checking the key.
+    event.preventDefault(); // Keep keyboard panning inside the timeline.
+    const viewport = viewportRef.current; // Read the focused timeline viewport.
+    setViewportScroll(viewport, viewport.scrollLeft + movement[0], viewport.scrollTop + movement[1]); // Move the canvas by the requested amount.
+  } // Finish the keyboard handler.
+
   return { // Return the small public interface needed by the timeline component.
+    handleKeyDown: handleKeyDown, // Let keyboard users pan the focused canvas.
     viewportRef: viewportRef, // Give TimelineCanvas access to the scrollable viewport reference.
     zoomClass: zoomLevel.className, // Give TimelineCanvas the CSS class for the active zoom level.
     zoomLabel: zoomLevel.label, // Give TimelineCanvas the visible label for the active zoom level.
